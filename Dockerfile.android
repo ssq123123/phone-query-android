@@ -1,0 +1,45 @@
+FROM ubuntu:20.04
+
+# 设置非交互模式
+ENV DEBIAN_FRONTEND=noninteractive
+ENV JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+
+# 更新系统并安装基础依赖
+RUN apt-get update && apt-get install -y \
+    python3 python3-pip python3-dev \
+    build-essential git \
+    openjdk-11-jdk \
+    wget curl unzip \
+    autotools-dev autoconf automake libtool pkg-config \
+    zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 \
+    libffi-dev libssl-dev \
+    ccache && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# 安装Python依赖
+RUN pip3 install --upgrade pip setuptools wheel
+RUN pip3 install buildozer cython
+
+# 设置工作目录
+WORKDIR /app
+
+# 复制项目文件
+COPY . .
+
+# 安装项目依赖
+RUN pip3 install -r mobile_requirements.txt || true
+
+# 设置环境变量
+ENV PATH="/usr/lib/jvm/java-11-openjdk-amd64/bin:$PATH"
+ENV BUILDOZER_LOG_LEVEL=2
+
+# 构建脚本
+COPY docker_build_apk.sh /app/
+RUN chmod +x /app/docker_build_apk.sh
+
+# 暴露构建目录
+VOLUME ["/app/bin"]
+
+# 默认命令
+CMD ["./docker_build_apk.sh"]

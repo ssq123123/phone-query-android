@@ -1,0 +1,121 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      debug_enabled:
+        description: 'Enable debug mode'
+        required: false
+        default: 'false'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+    
+    - name: Cache buildozer global directory
+      uses: actions/cache@v3
+      with:
+        path: .buildozer_global
+        key: buildozer-global-${{ hashFiles('buildozer.spec') }}
+    
+    - name: Cache buildozer directory
+      uses: actions/cache@v3  
+      with:
+        path: .buildozer
+        key: buildozer-${{ hashFiles('buildozer.spec') }}-${{ hashFiles('mobile_requirements.txt') }}
+    
+    - name: Install system dependencies
+      run: |
+        sudo apt update
+        sudo apt install -y \
+          build-essential git python3-dev \
+          openjdk-11-jdk \
+          ffmpeg \
+          libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev \
+          libportmidi-dev libswscale-dev libavformat-dev libavcodec-dev \
+          zlib1g-dev \
+          libgstreamer1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+          autotools-dev autoconf libtool pkg-config \
+          zip unzip
+    
+    - name: Install Python dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install buildozer cython
+        pip install -r mobile_requirements.txt
+    
+    - name: Setup Java environment
+      run: |
+        export JAVA_HOME="/usr/lib/jvm/java-11-openjdk-amd64"
+        echo "JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64" >> $GITHUB_ENV
+        echo "/usr/lib/jvm/java-11-openjdk-amd64/bin" >> $GITHUB_PATH
+    
+    - name: Setup buildozer
+      run: |
+        # Create buildozer global dir
+        mkdir -p ~/.buildozer
+        
+        # Accept Android SDK licenses
+        export BUILDOZER_LOG_LEVEL=2
+        buildozer android update || true
+    
+    - name: Build APK
+      run: |
+        export BUILDOZER_LOG_LEVEL=2
+        buildozer android debug
+      env:
+        JAVA_HOME: /usr/lib/jvm/java-11-openjdk-amd64
+    
+    - name: Upload APK artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: phone-query-apk-debug
+        path: bin/*.apk
+        retention-days: 30
+    
+    - name: List APK info
+      run: |
+        if [ -f bin/*.apk ]; then
+          echo "APK files created:"
+          ls -la bin/*.apk
+          echo "APK size:"
+          du -h bin/*.apk
+        else
+          echo "No APK file found!"
+          exit 1
+        fi
+    
+    - name: Create Release (if tagged)
+      if: startsWith(github.ref, 'refs/tags/v')
+      uses: actions/create-release@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        tag_name: ${{ github.ref }}
+        release_name: Phone Query App ${{ github.ref }}
+        draft: false
+        prerelease: false
+        
+    - name: Upload Release Asset (if tagged)
+      if: startsWith(github.ref, 'refs/tags/v')
+      uses: actions/upload-release-asset@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        upload_url: ${{ steps.create_release.outputs.upload_url }}
+        asset_path: bin/*.apk
+        asset_name: PhoneQueryApp.apk
+        asset_content_type: application/vnd.android.package-archive

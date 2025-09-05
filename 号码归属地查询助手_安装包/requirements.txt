@@ -1,0 +1,6 @@
+customtkinter>=5.0.0
+xlwings>=0.30.0
+openpyxl>=3.1.0
+pywin32>=306
+phone>=0.2.0
+pyinstaller>=5.0.0
