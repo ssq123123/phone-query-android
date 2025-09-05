@@ -19,7 +19,7 @@ version.filename = %(source.dir)s/mobile_app_main.py
 main = mobile_app_main.py
 
 # 应用需求
-requirements = python3,kivy==2.1.0,phone
+requirements = python3,kivy==2.1.0,kivymd,plyer
 
 # 图标和启动画面（可选）
 #icon.filename = %(source.dir)s/icon.png

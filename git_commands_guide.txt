@@ -1,0 +1,18 @@
+# 请将以下命令中的"你的用户名"替换为您的实际GitHub用户名后执行
+
+# 例如，如果您的GitHub用户名是 zhangsan，则执行：
+git remote add origin https://github.com/zhangsan/phone-query-android.git
+git branch -M main
+git push -u origin main
+
+# 执行位置：就在当前的PowerShell窗口
+# 目录：C:\Users\苏世奇\Desktop\测试\
+
+# 执行后的结果：
+# - 代码会上传到GitHub
+# - GitHub Actions会自动开始构建Android APK
+# - 大约20-40分钟后可以下载到真正的.apk文件
+
+# 构建完成后访问：
+# https://github.com/你的用户名/phone-query-android/actions
+# 在Artifacts部分下载生成的APK文件

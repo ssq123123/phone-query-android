@@ -25,9 +25,13 @@ from functools import partial
 try:
     from phone import Phone
     PHONE_AVAILABLE = True
+    print("✅ phone库可用")
 except ImportError:
     PHONE_AVAILABLE = False
-    print("警告: phone库未安装，使用模拟数据")
+    print("⚠️ phone库未安装，使用模拟数据")
+except Exception as e:
+    PHONE_AVAILABLE = False
+    print(f"⚠️ phone库初始化失败: {e}，使用模拟数据")
 
 class PhoneQueryApp(App):
     def __init__(self):
